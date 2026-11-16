@@ -24,8 +24,10 @@ class LegalPageController
     }
 
     public function archive() {
-        $versions = $this->allVersions();
-        if (!$versions) {
+        // allVersions() was the SS3 name and no longer exists. Only published versions are listed, and only they can be
+        // opened, so a draft can't be read by guessing its version number.
+        $versions = $this->data()->Versions('"WasPublished" = 1');
+        if (!$versions->count()) {
             return;
         }
 
@@ -33,7 +35,12 @@ class LegalPageController
         $originID = $this->getRequest()->param('OriginID');
 
         if ($versionID && $originID) {
-            $version = $this->compareVersions($versionID, $originID);
+            $published = $versions->column('Version');
+            if (!in_array($versionID, $published) || !in_array($originID, $published)) {
+                return $this->httpError(404);
+            }
+
+            $version = $this->data()->compareVersions($versionID, $originID);
 
             return $this
                             ->customise([
