@@ -15,9 +15,10 @@
         "issues": "https://github.com/hudhaifas/silverstripe-legalpage/issues"
     },
     "require": {
-        "silverstripe/framework": "^5",
-        "silverstripe/cms": "^5",
-        "hudhaifas/silverstripe-dataobject-manager": "5.*"
+        "php": "^8.3",
+        "silverstripe/framework": "^6",
+        "silverstripe/cms": "^6",
+        "hudhaifas/silverstripe-dataobject-manager": "^6"
     },
     "extra": {
         "installer-name": "silverstripe-legalpage",

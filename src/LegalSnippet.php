@@ -12,6 +12,8 @@ class LegalSnippet
         extends DataObject
         implements TemplateGlobalProvider {
 
+    private static $table_name = 'LegalSnippet';
+
     private static $db = [
         'Text' => 'Varchar(255)'
     ];
