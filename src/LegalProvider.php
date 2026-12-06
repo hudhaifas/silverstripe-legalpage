@@ -1,6 +1,7 @@
 <?php
 
 use SilverStripe\Control\Controller;
+use SilverStripe\Core\Config\Configurable;
 use SilverStripe\View\Requirements;
 use SilverStripe\View\TemplateGlobalProvider;
 
@@ -11,6 +12,11 @@ use SilverStripe\View\TemplateGlobalProvider;
  */
 class LegalProvider
         implements TemplateGlobalProvider {
+
+    use Configurable;
+
+    /** @config string Where the cookie notice's "more info" link points */
+    private static $privacy_link = '/privacy';
 
     //put your code here
     public static function get_template_global_variables() {
@@ -32,6 +38,7 @@ class LegalProvider
 
         return $currentPage
                         ->customise([
+                            'CookiePrivacyLink' => (string) static::config()->get('privacy_link'),
                         ])
                         ->renderWith('Includes/CookieSnippet');
     }

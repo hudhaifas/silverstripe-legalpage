@@ -1,52 +1,76 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const cookieKey = 'eu-cookie';
-    const cookieExpires = 365;
-    const cookie = getCookie(cookieKey);
-    let hiddenSnippets = cookie ? getUnique(cookie.split(' | ')) : [];
+/**
+ * Cookie notice: Accept / Decline.
+ *
+ * Stores the choice in the `eu-cookie` cookie, a ' | ' separated list that may also hold other values:
+ *   eu-cookieinfo           accepted (the value sites already read as consent)
+ *   eu-cookieinfo-declined  declined
+ * Both buttons keep the class `eu-cookieinfo-close`, so listeners that watch clicks on it still work; they run
+ * after this handler has written the cookie. Sites can also use window.euCookieConsent() or listen for the
+ * `eucookieconsent` event on window.
+ */
+(function () {
+    'use strict';
 
-    const cookieInfo = document.getElementById('eu-cookieinfo');
-    const closeBtn = document.querySelector('.eu-cookieinfo-close');
+    var KEY = 'eu-cookie';
+    var SEPARATOR = ' | ';
+    var ACCEPTED = 'eu-cookieinfo';
+    var DECLINED = 'eu-cookieinfo-declined';
+    var DAYS = 365;
 
-    // Show the cookie banner only if it hasn't been hidden before
-    if (cookieInfo && !hiddenSnippets.includes('eu-cookieinfo')) {
-        cookieInfo.style.display = 'block';
+    function read() {
+        var pairs = document.cookie ? document.cookie.split('; ') : [];
+        for (var i = 0; i < pairs.length; i++) {
+            var at = pairs[i].indexOf('=');
+            if (at > 0 && pairs[i].slice(0, at) === KEY) {
+                try {
+                    var raw = decodeURIComponent(pairs[i].slice(at + 1));
+                    return raw ? raw.split(SEPARATOR) : [];
+                } catch (e) {
+                    return []; // malformed cookie: treat as no choice
+                }
+            }
+        }
+        return [];
     }
 
-    // Add close button functionality
-    if (closeBtn && cookieInfo) {
-        closeBtn.addEventListener('click', function () {
-            cookieInfo.style.display = 'none';
-            updateCookie(cookieInfo);
+    function write(list) {
+        var expires = new Date(Date.now() + DAYS * 864e5).toUTCString();
+        var secure = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = KEY + '=' + encodeURIComponent(list.join(SEPARATOR)) +
+            '; expires=' + expires + '; path=/; SameSite=Lax' + secure;
+    }
+
+    /** For sites: 'accepted', 'declined' or null (no choice yet). Accepted wins if both are somehow present. */
+    window.euCookieConsent = function () {
+        var list = read();
+        if (list.indexOf(ACCEPTED) !== -1) return 'accepted';
+        if (list.indexOf(DECLINED) !== -1) return 'declined';
+        return null;
+    };
+
+    function init() {
+        var notice = document.getElementById('eu-cookieinfo');
+        if (!notice) return;
+
+        // Show the notice until the visitor has chosen
+        if (window.euCookieConsent() === null) notice.hidden = false;
+
+        notice.addEventListener('click', function (event) {
+            var button = event.target.closest ? event.target.closest('.eu-cookieinfo-close') : null;
+            if (!button || !notice.contains(button)) return;
+
+            var accepted = button.getAttribute('data-consent') !== 'decline';
+            var list = read().filter(function (item) { return item !== ACCEPTED && item !== DECLINED; });
+            list.push(accepted ? ACCEPTED : DECLINED);
+            write(list);
+            notice.hidden = true;
+
+            try {
+                window.dispatchEvent(new CustomEvent('eucookieconsent', { detail: { accepted: accepted } }));
+            } catch (e) { /* very old browsers: sites still see the cookie */ }
         });
     }
 
-    function updateCookie(el) {
-        const id = el.id;
-        let tmp = getUnique([...hiddenSnippets]);
-
-        if (el.style.display === 'none') {
-            if (!tmp.includes(id)) tmp.push(id);
-        } else {
-            tmp = tmp.filter(item => item !== id);
-        }
-
-        hiddenSnippets = getUnique(tmp);
-        setCookie(cookieKey, hiddenSnippets.join(' | '), cookieExpires);
-    }
-
-    function getUnique(arr) {
-        return [...new Set(arr)];
-    }
-
-    function setCookie(name, value, days) {
-        const expires = new Date(Date.now() + days * 864e5).toUTCString();
-        document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/';
-    }
-
-    function getCookie(name) {
-        return document.cookie.split('; ').reduce((r, v) => {
-            const parts = v.split('=');
-            return parts[0] === name ? decodeURIComponent(parts[1]) : r;
-        }, '');
-    }
-});
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();

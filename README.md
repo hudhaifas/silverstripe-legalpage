@@ -6,7 +6,26 @@ Presents any legal document/policy need to show the versioned changes
 
 ### Features
 - Allow publishing legal documents and policies with ability to compare with old versions.
-- Show a dialog for alerting users about the use of cookies on your website to meet EU law, add `$EUCookieSnippet` to the page body.
+- Show a cookie notice with **Accept** and **Decline** buttons to meet EU law, add `$EUCookieSnippet` to the page body.
+
+### Cookie notice
+The choice is stored in the `eu-cookie` cookie (a ` | ` separated list, other values are kept):
+
+| Choice | Value |
+|---|---|
+| Accept | `eu-cookieinfo` |
+| Decline | `eu-cookieinfo-declined` |
+
+- `window.euCookieConsent()` returns `'accepted'`, `'declined'` or `null` (no choice yet).
+- `window` fires an `eucookieconsent` event with `detail.accepted` (true/false) after a choice.
+- Both buttons keep the class `eu-cookieinfo-close`; click listeners on it run after the cookie is written.
+- The "more info" link points to `/privacy`. Change it with config:
+  ```yaml
+  LegalProvider:
+    privacy_link: '/privacy-policy'
+  ```
+- The wording lives in the `CookieSnippet` lang keys (`TITLE`, `AGREEMENT`, `MORE_INFO`, `ACCEPT`, `DECLINE`). Override them in your site's `lang` files.
+- `res/js/cookies.min.js` and `res/css/cookies-snippet.min.css` are built from `cookies.js` and `cookies-snippet.less`.
 
 ### Requirements
 - SilverStripe Framework 4.x
